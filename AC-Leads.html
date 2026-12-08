@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<script src="gefit-auth.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Leads da Landing · Acquacel</title>
@@ -225,7 +226,7 @@ async function iniciar(s){
 }
 async function carregar(){
   try{
-    const r=await rpc('leads_listar',{p_gestor:String(sessao.id)});
+    const r=await rpc('gefit_landing_listar',{p_token:gefitToken('roi_')});
     if(!r.ok){toast('Sem acesso aos leads.',true);leads=[];}else leads=r.leads||[];
   }catch(e){console.error(e);toast('Não consegui carregar os leads. O SQL de leads já foi rodado no Supabase?',true);leads=[];}
   render();
@@ -298,7 +299,7 @@ function render(){
 
 /* ===== ações ===== */
 async function atualizar(id,campos){
-  const r=await rpc('lead_atualizar',{p_gestor:String(sessao.id),p_id:id,p_campos:campos});
+  const r=await rpc('gefit_landing_atualizar',{p_token:gefitToken('roi_'),p_id:id,p_campos:campos});
   if(!r.ok)throw new Error(r.erro||'falhou');
   const l=leads.find(x=>x.id===id);if(l)Object.assign(l,campos,{atualizado_em:new Date().toISOString()});
 }
@@ -339,7 +340,7 @@ function fecharModal(){document.getElementById('modal-bg').classList.remove('sho
 async function salvarObs(id){try{await atualizar(id,{observacoes:document.getElementById('m-obs').value});toast('Observações salvas.');}catch(e){toast('Não consegui salvar.',true);}}
 async function excluir(id){
   if(!confirm('Apagar este lead e todos os dados dele? Isso não pode ser desfeito.'))return;
-  try{const r=await rpc('lead_excluir',{p_gestor:String(sessao.id),p_id:id});if(!r.ok)throw 0;leads=leads.filter(x=>x.id!==id);fecharModal();render();toast('Lead apagado.');}catch(e){toast('Não consegui apagar.',true);}
+  try{const r=await rpc('gefit_landing_excluir',{p_token:gefitToken('roi_'),p_id:id});if(!r.ok)throw 0;leads=leads.filter(x=>x.id!==id);fecharModal();render();toast('Lead apagado.');}catch(e){toast('Não consegui apagar.',true);}
 }
 
 /* ===== enviar ao Kanban de Campanhas (funil de Leads do Desafio ROI) ===== */
