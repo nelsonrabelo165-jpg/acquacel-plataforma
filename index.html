@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script src="gefit-auth.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Desafio ROI 21 Dias | Acquacel</title>
@@ -1456,7 +1455,6 @@ async function doCadastro(){
   if(!email||!email.includes('@')){err.textContent='Informe um e-mail válido.';err.classList.add('show');return}
   if(senha.length<6){err.textContent='Senha com no mínimo 6 caracteres.';err.classList.add('show');return}
   if(senha!==senha2){err.textContent='As senhas não coincidem.';err.classList.add('show');return}
-  err.textContent='Cadastro de nova academia é feito pela equipe GeFit.';err.classList.add('show');return; // Segurança Onda 1
   const btn=document.getElementById('btn-cadastrar');btn.disabled=true;btn.textContent='Criando conta...';
   try{
     const exist=await sbGet('roi_gestores',`email=eq.${encodeURIComponent(email)}&select=id`);
@@ -1479,7 +1477,7 @@ async function doLogin(){
   if(!email||!senha){err.textContent='Preencha e-mail e senha.';err.classList.add('show');return}
   const btn=document.getElementById('btn-login');btn.disabled=true;btn.textContent='Verificando...';
   try{
-    const g=await gefitLogin('roi_',email,senha); const res=g?[g]:[]; // senha conferida no banco
+    const res=await sbGet('roi_gestores',`email=eq.${encodeURIComponent(email)}&senha_hash=eq.${encodeURIComponent(senha)}&ativo=eq.true&select=id,nome,email,academia_id,role,consultora_id,modulos_ativos`);
     if(!res||!res.length){err.textContent='E-mail ou senha incorretos.';err.classList.add('show');btn.disabled=false;btn.textContent='Entrar';return}
     sessao=res[0];
     sessionStorage.setItem('qg90_sessao_roi',JSON.stringify(sessao));
@@ -2615,9 +2613,9 @@ async function abrirAcessoPessoa(tipo,pessoaId,pessoaNome){
         <div style="font-size:12px;color:var(--td);margin-bottom:6px">E-mail de acesso</div>
         <div style="font-weight:600;color:var(--or);margin-bottom:14px">${login.email}</div>
         <div style="font-size:12px;color:var(--td);margin-bottom:6px">Senha atual</div>
-        <div style="background:var(--s2);border:1px solid var(--bd);border-radius:6px;padding:10px 14px;font-size:13px;color:var(--td);margin-bottom:14px">🔒 Protegida. A senha não é exibida. Gere uma senha temporária e envie na mensagem; a pessoa troca no primeiro acesso.</div>
+        <div style="background:var(--s2);border:1px solid var(--bd);border-radius:6px;padding:10px 14px;font-family:monospace;color:var(--gr);margin-bottom:14px">${login.senha_hash}</div>
         <div style="display:flex;gap:8px;margin-bottom:16px">
-          <input class="fi" id="nova-senha-input" placeholder="Nova senha" style="flex:1"><button class="btn-gh btn-sm" type="button" onclick="document.getElementById('nova-senha-input').value=gefitSenhaTemporaria()">Gerar temporária</button>
+          <input class="fi" id="nova-senha-input" placeholder="Nova senha" style="flex:1">
           <button class="btn-or" onclick="resetSenha('${login.id}')">Salvar</button>
         </div>
         <div class="divider"></div>
@@ -2967,9 +2965,9 @@ function openAcesso(acId2){
 
     <div class="divider"></div>
     <div style="font-size:12px;color:var(--td);margin-bottom:8px;font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:1px">Senha atual</div>
-    <div style="background:var(--s2);border:1px solid var(--bd);border-radius:6px;padding:10px 14px;font-size:13px;color:var(--td);margin-bottom:14px">🔒 Protegida. A senha não é exibida. Gere uma senha temporária e envie na mensagem; a pessoa troca no primeiro acesso.</div>
+    <div style="background:var(--s2);border:1px solid var(--bd);border-radius:6px;padding:10px 14px;font-size:15px;font-family:monospace;color:var(--gr);letter-spacing:1px;margin-bottom:10px">${g.senha_hash}</div>
     <div style="display:flex;gap:8px;margin-bottom:16px">
-      <input class="fi" id="nova-senha-input" placeholder="Nova senha" style="flex:1"><button class="btn-gh btn-sm" type="button" onclick="document.getElementById('nova-senha-input').value=gefitSenhaTemporaria()">Gerar temporária</button>
+      <input class="fi" id="nova-senha-input" placeholder="Nova senha" style="flex:1">
       <button class="btn-or" onclick="resetSenha('${g.id}')">Salvar</button>
     </div>
 
@@ -3168,7 +3166,7 @@ async function resetSenha(gId){
     toast('Senha atualizada!');
     // atualiza cache
     const g=Object.values(gestoresDB).find(g=>g.id===gId);
-    if(acessoAberto&&acessoAberto.id===gId)acessoAberto.senha_temp=nova; // só em memória
+    if(g)g.senha_hash=nova;
     closeM('m-acesso');
   }catch(e){toast('Erro ao salvar',true);console.error(e)}
 }
@@ -4855,7 +4853,7 @@ setInterval(()=>{
 async function initAdmin(){
   try{
     const ex=await sbGet('roi_gestores','email=eq.admin%40qg90.com&select=id');
-    // Segurança Onda 1: admin não é mais criado pelo navegador (era senha fixa em código público).
+    if(!ex||!ex.length)await sbPost('roi_gestores',{id:'gest_qg90_admin',nome:'Acquacel Admin',email:'admin@qg90.com',senha_hash:'qg90admin2025',academia_id:null,role:'admin'});
   }catch(e){console.log('Admin init:',e)}
 }
 if(MODO_MESTRE)initAdmin();
